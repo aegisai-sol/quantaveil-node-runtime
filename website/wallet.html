@@ -1,0 +1,170 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuantaVeil Web Wallet</title><link rel="stylesheet" href="assets/style.css"></head><body>
+<main>
+<h2 style="margin-top:8px">Web wallet <span class="badge">keys stay in your browser</span></h2>
+<div class="notice">Testnet prototype. Your seed is generated in this browser (WebAssembly: ML-DSA-65 + ML-KEM-768) and stored only here, encrypted with your password (PBKDF2 + AES-GCM). It is never sent to the server. Zero-knowledge proofs are still <b>placeholders</b> — do not use real value.</div>
+<div id="loading" class="card" style="margin-top:14px">Loading wallet engine (WebAssembly)…</div>
+
+<section id="setup" class="hide" style="margin-top:14px"><div class="grid g2">
+  <div class="card"><h3>Create a new wallet</h3><p>Generates a fresh 32-byte seed. You will see it once — write it down.</p>
+    <label>Password (encrypts the wallet in this browser)</label><input id="pw1" type="password" autocomplete="new-password" placeholder="at least 8 characters">
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="createFund">Create wallet &amp; get 100 free test QVL</button><button class="btn" id="create">Create empty wallet</button></div></div>
+  <div class="card"><h3>Import from seed</h3><p>Restore a wallet from its 64-character hex seed.</p>
+    <label>Seed</label><input id="seedIn" class="mono" placeholder="64 hex characters">
+    <label>Password</label><input id="pw2" type="password" autocomplete="new-password">
+    <div style="margin-top:12px"><button class="btn" id="import">Import</button></div></div>
+</div></section>
+
+<section id="unlock" class="hide" style="margin-top:14px"><div class="card" style="max-width:460px"><h3>Unlock wallet</h3>
+  <label>Password</label><input id="pw3" type="password" autocomplete="current-password">
+  <div class="row" style="margin-top:12px"><button class="btn primary" id="unlockBtn">Unlock</button><button class="btn" id="forget">Remove wallet from this browser</button></div></div></section>
+
+<section id="main" class="hide" style="margin-top:14px">
+  <div class="grid g4">
+    <div class="card stat"><div class="k">Private balance</div><div class="v" id="bal">…</div></div>
+    <div class="card stat"><div class="k">Pending</div><div class="v" id="pend">…</div></div>
+    <div class="card stat"><div class="k">Staked</div><div class="v" id="staked">…</div></div>
+    <div class="card stat"><div class="k">Withdrawable rewards</div><div class="v" id="rew">…</div></div>
+  </div>
+  <p class="muted" id="sync" style="margin:8px 2px"></p>
+  <div class="grid g2">
+    <div class="card"><h3>Receive</h3><p>Share this address. Post-quantum addresses are long (they contain an ML-KEM-768 public key).</p>
+      <div class="addr" id="addr" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:10px"><button class="btn small" id="copy">Copy address</button><button class="btn small" id="faucet">💧 Get 100 test QVL (faucet)</button></div></div>
+    <div class="card"><h3>Send money privately</h3>
+      <label>Recipient address</label><textarea id="to" rows="2" class="mono" placeholder="qv1…"></textarea>
+      <div class="row"><div><label>Amount (QVL)</label><input id="amt" placeholder="10"></div><div><label>Fee</label><input id="fee" value="0.0001"></div></div>
+      <label>Memo (encrypted, optional)</label><input id="memo" maxlength="64">
+      <div style="margin-top:12px"><button class="btn primary" id="send">Send now (private)</button></div></div>
+    <div class="card"><h3>Stake</h3><p>Delegate to a validator to earn rewards from the staking reserve. Staking amounts are public; your shielded balance stays private.</p>
+      <div class="row"><div><label>Validator</label><select id="val"></select></div><div><label>Amount (QVL)</label><input id="samt" placeholder="10"></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="stake">Stake</button><button class="btn" id="unstake">Unstake</button><button class="btn" id="withdraw">Withdraw rewards</button></div></div>
+    <div class="card"><h3>Activity</h3><div id="notes" class="muted">No notes yet.</div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Security</h3>
+    <div class="row"><button class="btn small" id="showSeed">Reveal seed (backup)</button><button class="btn small" id="exportVk">Copy viewing key</button><button class="btn small" id="resync">Rescan chain</button><button class="btn small" id="lock">Lock</button></div>
+    <div id="seedBox" class="addr hide" style="margin-top:10px"></div></div>
+</section>
+</main>
+<script type="module">
+import { nav, api, apiText, apiBase, qvl, toast, esc, short } from './assets/app.js';
+import init, { WebWallet } from './pkg/qv_wasm.js?v=0.1.2';
+nav('wallet.html');
+const $ = id => document.getElementById(id);
+const show = id => ['loading', 'setup', 'unlock', 'main'].forEach(x => $(x).classList.toggle('hide', x !== id));
+let W = null, KEY = null, SALT = null, syncing = false, account = null;
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a))), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(pw, salt) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function persist() {
+  if (!W || !KEY) return;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const pt = enc.encode(JSON.stringify({ seed: W.seed(), state: W.export_state() }));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, KEY, pt);
+  localStorage.setItem('qv_wallet', JSON.stringify({ v: 1, salt: b64(SALT), iv: b64(iv), ct: b64(ct) }));
+}
+let FUND_AFTER = false;
+async function setupNew(seed, pw) {
+  if (!pw || pw.length < 8) return toast('Password must be at least 8 characters');
+  W = seed ? WebWallet.from_seed(seed.trim()) : new WebWallet();
+  SALT = crypto.getRandomValues(new Uint8Array(16)); KEY = await deriveKey(pw, SALT);
+  await persist();
+  if (!seed) { alert('Write down your seed and keep it secret. Anyone with it can spend your funds:\n\n' + W.seed()); }
+  await start();
+  if (FUND_AFTER) $('faucet').click();
+}
+async function unlock(pw) {
+  const s = JSON.parse(localStorage.getItem('qv_wallet'));
+  SALT = unb64(s.salt); KEY = await deriveKey(pw, SALT);
+  try {
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(s.iv) }, KEY, unb64(s.ct));
+    const o = JSON.parse(dec.decode(pt));
+    W = WebWallet.from_seed(o.seed);
+    try { W.import_state(o.state); } catch { W.reset_state(); }
+    start();
+  } catch { toast('Wrong password'); KEY = null; }
+}
+async function sync() {
+  if (syncing || !W) return; syncing = true;
+  try {
+    if (Number(W.synced_height()) === 0 && !JSON.parse(W.export_state()).genesis_hash) {
+      $('sync').textContent = 'Downloading genesis…';
+      W.ingest_genesis(await apiText('/api/genesis'));
+    }
+    let compact = true;
+    for (;;) { // fast path: compact note scan (no signatures, no empty blocks)
+      const from = Number(W.synced_height()) + 1;
+      let txt; try { txt = await apiText(`/api/scan?from=${from}&limit=1000`); } catch { compact = false; break; }
+      const s = JSON.parse(txt); if (!('tip' in s)) { compact = false; break; }
+      const h = W.ingest_scan(txt);
+      $('sync').textContent = `Scanning… height ${h}`;
+      if (s.to >= s.tip) break;
+    }
+    while (!compact) { // fallback for older nodes
+      const from = Number(W.synced_height()) + 1;
+      const txt = await apiText(`/api/blocks?from=${from}&limit=200`);
+      if (txt.length < 5) break;
+      const h = W.ingest_blocks(txt);
+      $('sync').textContent = `Scanning… height ${h}`;
+      if (JSON.parse(txt).length < 200) break;
+    }
+    if (Number(W.unknown_tx_count()) > 0) toast('Newer network transaction types seen — reload the page to update the wallet');
+    await persist();
+    render();
+  } catch (e) {
+    if (String(e).includes('different genesis')) { W.reset_state(); toast('Network was reset — rescanning'); }
+    else $('sync').textContent = 'Sync error: ' + e;
+  } finally { syncing = false; }
+}
+async function render() {
+  const b = JSON.parse(W.balance());
+  $('bal').textContent = b.spendable; $('pend').textContent = b.pending;
+  $('sync').textContent = `Synced to block ${b.synced_height} · ${b.unspent_notes} unspent note(s) · RPC ${apiBase().replace(/^https?:\/\//, '')}`;
+  try {
+    account = await api('/api/account/' + W.account_id());
+    const st = account.delegations.reduce((s, d) => s + BigInt(d[1]), 0n);
+    $('staked').textContent = qvl(st); $('rew').textContent = qvl(account.withdrawable);
+  } catch { }
+  const notes = JSON.parse(W.notes());
+  $('notes').innerHTML = notes.length ? `<table>${notes.slice().reverse().slice(0, 12).map(n => `<tr><td>${n.value}</td><td class="muted">block ${n.height}</td><td>${n.spent ? '<span class="muted">spent</span>' : n.pending ? '<span class="warn">pending</span>' : '<span class="ok">available</span>'}</td><td class="muted">${esc(n.memo)}</td></tr>`).join('')}</table>` : 'No notes yet — use the faucet.';
+}
+async function submit(txJson, what) {
+  const r = await api('/api/submit', { method: 'POST', body: txJson });
+  await persist(); toast(`${what} submitted: ${short(r.tx_hash)}`); render();
+  return r.tx_hash;
+}
+async function start() {
+  show('main');
+  $('addr').textContent = W.address();
+  const v = await api('/api/validators');
+  $('val').innerHTML = v.validators.filter(x => !x.jailed).map(x => `<option value="${x.index}">#${x.index} ${esc(x.name)} (${x.commission_bps / 100}% fee)</option>`).join('');
+  await sync();
+}
+$('create').onclick = () => { FUND_AFTER = false; setupNew(null, $('pw1').value); };
+$('createFund').onclick = () => { FUND_AFTER = true; setupNew(null, $('pw1').value); };
+$('import').onclick = () => setupNew($('seedIn').value, $('pw2').value);
+$('unlockBtn').onclick = () => unlock($('pw3').value);
+$('pw3').onkeydown = e => { if (e.key === 'Enter') unlock($('pw3').value); };
+$('forget').onclick = () => { if (confirm('Remove the encrypted wallet from this browser? You need your seed to restore it.')) { localStorage.removeItem('qv_wallet'); location.reload(); } };
+$('copy').onclick = () => { navigator.clipboard.writeText(W.address()); toast('Address copied'); };
+$('faucet').onclick = async () => { try { const r = await api('/api/faucet', { method: 'POST', body: JSON.stringify({ address: W.address() }) }); toast(`Faucet sent ${r.amount} — arrives in a few seconds`); } catch (e) { toast(e.message); } };
+$('send').onclick = async () => {
+  try { await sync(); const tx = W.build_send($('to').value, $('amt').value, $('fee').value, $('memo').value); await submit(tx, 'Private transfer'); $('amt').value = ''; }
+  catch (e) { toast(String(e)); W.clear_pending(); }
+};
+$('stake').onclick = async () => { try { await sync(); await submit(W.build_stake(Number($('val').value), $('samt').value, '0.0001'), 'Stake'); } catch (e) { toast(String(e)); W.clear_pending(); } };
+$('unstake').onclick = async () => { try { await submit(W.build_unstake(Number($('val').value), $('samt').value, BigInt(account.nonce)), 'Unstake'); } catch (e) { toast(String(e)); } };
+$('withdraw').onclick = async () => { try { if (!account || !account.withdrawable) return toast('Nothing withdrawable yet'); await submit(W.build_withdraw(BigInt(account.withdrawable), BigInt(account.nonce)), 'Withdraw'); } catch (e) { toast(String(e)); } };
+$('showSeed').onclick = () => { const b = $('seedBox'); b.textContent = 'SEED (keep secret): ' + W.seed(); b.classList.toggle('hide'); };
+$('exportVk').onclick = () => { navigator.clipboard.writeText(W.viewing_key()); toast('Viewing key copied (can see, cannot spend)'); };
+$('resync').onclick = async () => { W.reset_state(); await sync(); };
+$('lock').onclick = () => location.reload();
+(async () => {
+  try { await init({ module_or_path: new URL('./pkg/qv_wasm_bg.wasm?v=0.1.2', location.href) }); } catch (e) { $('loading').textContent = 'WebAssembly failed to load: ' + e; return; }
+  show(localStorage.getItem('qv_wallet') ? 'unlock' : 'setup');
+  setInterval(() => { if (W) sync(); }, 4000);
+})();
+</script></body></html>

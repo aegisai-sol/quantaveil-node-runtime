@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuantaVeil — private, post-quantum Layer 1</title><meta name="description" content="QuantaVeil: a Layer-1 blockchain with shielded transactions, ML-DSA-65 signatures and HotStuff BFT. Public testnet prototype.">
+<link rel="stylesheet" href="assets/style.css"></head><body>
+<main>
+<section class="hero">
+  <h1>Private by default.<br>Built for the post-quantum era.</h1>
+  <p>QuantaVeil is an experimental Layer-1 blockchain. Every payment is a shielded note, every signature is ML-DSA-65 (NIST FIPS 204),
+     and blocks are finalised by HotStuff-style BFT among staked validators.</p>
+  <div class="row" style="justify-content:center;max-width:520px;margin:0 auto">
+    <a class="btn primary" href="wallet.html">Open web wallet</a><a class="btn" href="explorer.html">Explore the testnet</a><a class="btn" href="guide.html">How it works</a>
+  </div>
+  <p style="margin-top:22px"><span class="badge warn">Prototype testnet — tokens have no value, code is not audited, zero-knowledge proofs are still placeholders. <a href="status.html">Details</a></span></p>
+</section>
+<div class="grid g4" id="live"></div>
+<h2>Technology</h2>
+<div class="grid g3">
+  <div class="card"><div class="feature-icon">🛡️</div><h3>Shielded notes</h3><p>Balances live in encrypted notes. The chain stores only commitments and nullifiers, so amounts, senders and receivers stay private. Notes are encrypted with ML-KEM-768 (FIPS 203).</p></div>
+  <div class="card"><div class="feature-icon">🔑</div><h3>ML-DSA-65 signatures</h3><p>Validator votes, block proposals, staking and transaction binding use CRYSTALS-Dilithium (ML-DSA-65) — a NIST-standardised lattice signature designed to resist quantum attacks.</p></div>
+  <div class="card"><div class="feature-icon">🧮</div><h3>Hash-based STARK proofs</h3><p>Transfers will be proven with transparent, hash-based ZK-STARKs (no trusted setup). <b>Today the testnet uses a clearly-labelled placeholder proof</b> while the circuit is built.</p></div>
+  <div class="card"><div class="feature-icon">⚡</div><h3>HotStuff BFT</h3><p>Chained HotStuff consensus with rotating leaders, quorum certificates of ML-DSA votes and deterministic finality after a 3-chain. Tolerates up to 1/3 faulty stake.</p></div>
+  <div class="card"><div class="feature-icon">🗳️</div><h3>On-chain upgrades</h3><p>Validators propose and approve protocol upgrades on-chain (&gt;2/3 of stake). Blocks carry a protocol version; outdated nodes stop with a clear “upgrade required” message.</p></div>
+  <div class="card"><div class="feature-icon">🧱</div><h3>Ready for L2 / L3</h3><p>The roadmap reserves data-availability space, a bridge/settlement module and STARK verification of rollup state transitions on L1.</p></div>
+</div>
+<h2>Tokenomics (proposal)</h2>
+<div class="grid g2">
+<div class="card"><p>QVL has a fixed supply of <b>1,000,000,000</b>. No mining: tokens come from the genesis distribution and from staking rewards paid out of a pre-allocated reserve (~9.5% of the remaining reserve per year, decaying). This allocation is a <b>proposal awaiting approval</b>.</p></div>
+<div class="tbl"><table><thead><tr><th>Allocation</th><th>Share</th><th>Release</th></tr></thead><tbody>
+<tr><td>Staking rewards reserve</td><td>25%</td><td>emitted per block to stakers</td></tr>
+<tr><td>Ecosystem & community fund</td><td>20%</td><td>linear 4 years</td></tr>
+<tr><td>Core contributors</td><td>15%</td><td>1-year cliff, 4 years</td></tr>
+<tr><td>Foundation treasury</td><td>15%</td><td>linear 5 years</td></tr>
+<tr><td>Early supporters</td><td>10%</td><td>6-month cliff, 2 years</td></tr>
+<tr><td>Community airdrop & testnet incentives</td><td>7%</td><td>liquid at launch</td></tr>
+<tr><td>Genesis validator stake</td><td>5%</td><td>bonded</td></tr>
+<tr><td>Liquidity & market making</td><td>3%</td><td>liquid at launch</td></tr>
+</tbody></table></div></div>
+<h2>Roadmap</h2>
+<div class="grid g3">
+  <div class="card"><h3>✅ Now — prototype testnet</h3><p>Multi-process validators over TCP, shielded transfers (placeholder proofs), staking & rewards, governance upgrades, explorer, browser wallet (WASM), faucet.</p></div>
+  <div class="card"><h3>Next — real cryptography</h3><p>STARK circuit for shielded transfers, encrypted keystores, libp2p networking, persistent storage, independent validators.</p></div>
+  <div class="card"><h3>Later — audits & mainnet</h3><p>External cryptography + code audits, public incentivised testnet, genesis key ceremony, mainnet; then L2 rollups and L3 app-chains.</p></div>
+</div>
+</main>
+<script type="module">
+import { nav, api, qvl } from './assets/app.js';
+nav('index.html');
+async function live() {
+  try {
+    const s = await api('/api/status'); const v = await api('/api/validators');
+    document.getElementById('live').innerHTML = [
+      ['Network', s.chain_id], ['Block height', s.height.toLocaleString()], ['Validators', v.active.length + ' active'], ['Protocol', 'v' + s.protocol_version]]
+      .map(([k, x]) => `<div class="card stat"><div class="k">${k}</div><div class="v">${x}</div></div>`).join('');
+  } catch (e) { document.getElementById('live').innerHTML = `<div class="card">Testnet RPC unreachable (${e.message}).</div>`; }
+}
+live(); setInterval(live, 5000);
+</script></body></html>

@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuantaVeil Explorer</title><link rel="stylesheet" href="assets/style.css"></head><body>
+<main>
+<div class="row" style="align-items:flex-end"><div><h2 style="margin-top:8px">Explorer</h2><p class="muted" style="margin:0">Privacy-aware: shows blocks, nullifiers, note commitments, fees and proof status — never shielded amounts or addresses.</p></div>
+<form id="search" class="row" style="max-width:520px"><input id="q" placeholder="Block height, block hash or tx hash"><button class="btn" style="flex:0">Search</button></form></div>
+<div id="detail"></div>
+<div class="grid g4" id="stats" style="margin-top:16px"></div>
+<h2>Latest blocks</h2>
+<div class="tbl"><table><thead><tr><th>Height</th><th>Hash</th><th class="hide-sm">Proposer</th><th>Txs</th><th class="hide-sm">QC</th><th class="hide-sm">Ver</th><th>Age</th></tr></thead><tbody id="blocks"></tbody></table></div>
+<div class="grid g2"><div><h2>Validators</h2><div class="tbl"><table><thead><tr><th>#</th><th>Name</th><th>Stake</th><th>Status</th></tr></thead><tbody id="vals"></tbody></table></div></div>
+<div><h2>Network (peers)</h2><div class="tbl"><table><thead><tr><th>Node</th><th>Role</th><th>Height</th><th>Peers</th><th>Ver</th></tr></thead><tbody id="net"></tbody></table></div></div></div>
+<h2>Governance</h2><div id="gov" class="card"></div>
+<h2>Supply</h2><div id="supply" class="tbl"></div>
+</main>
+<script type="module">
+import { nav, api, qvl, short, ago, esc } from './assets/app.js';
+nav('explorer.html');
+const $ = id => document.getElementById(id);
+let vnames = {};
+async function refresh() {
+  try {
+    const [s, bl, v, n, g] = await Promise.all([api('/api/status'), api('/api/blocks/latest?limit=15'), api('/api/validators'), api('/api/network'), api('/api/governance')]);
+    vnames = Object.fromEntries(v.validators.map(x => [x.index, x.name]));
+    $('stats').innerHTML = [['Height', s.height], ['View', s.view], ['Protocol', 'v' + s.protocol_version + (s.scheduled_upgrade ? ` → v${s.scheduled_upgrade[0]} @${s.scheduled_upgrade[1]}` : '')], ['Epoch', s.epoch],
+      ['Shielded pool', qvl(s.shielded_pool)], ['Notes / nullifiers', s.notes + ' / ' + s.nullifiers], ['Mempool', s.mempool], ['Reward reserve', qvl(s.reward_reserve)]]
+      .map(([k, x]) => `<div class="card stat"><div class="k">${k}</div><div class="v" style="font-size:18px">${x}</div></div>`).join('');
+    $('blocks').innerHTML = bl.map(b => `<tr class="click" data-h="${b.height}"><td>${b.height}</td><td class="mono">${short(b.hash)}</td><td class="hide-sm">#${b.proposer} ${esc(vnames[b.proposer] || '')}</td><td>${b.tx_count}${b.tx_count ? ' <span class="muted">(' + b.tx_kinds.join(', ') + ')</span>' : ''}</td><td class="hide-sm">${b.justify.signers.length} ML-DSA sigs</td><td class="hide-sm">v${b.protocol_version}</td><td>${ago(b.timestamp_ms)}</td></tr>`).join('');
+    document.querySelectorAll('tr[data-h]').forEach(r => r.onclick = () => location.hash = 'block/' + r.dataset.h);
+    $('vals').innerHTML = v.validators.map(x => `<tr><td>${x.index}</td><td>${esc(x.name)}</td><td>${qvl(x.total_stake)}</td><td>${x.jailed ? '<span class="bad">jailed</span>' : x.active ? '<span class="ok">active</span>' : '<span class="muted">standby</span>'}</td></tr>`).join('');
+    const self = n.self;
+    $('net').innerHTML = [`<tr><td>${esc(self.name)} <span class="muted">(this RPC)</span></td><td>${self.role}</td><td>${self.height}</td><td>${self.peers}</td><td>v${self.protocol_version}</td></tr>`]
+      .concat(n.peers.map(p => `<tr><td>${esc(p.name || p.addr)} <span class="muted mono">${esc(p.addr)}</span></td><td>${esc(p.role)}</td><td>${p.height}</td><td>${p.peers}</td><td>${p.up ? 'v' + p.protocol_version : '<span class="bad">down</span>'}</td></tr>`)).join('');
+    $('gov').innerHTML = `<p>Current protocol: <b>v${g.protocol_version}</b> · this node supports up to v${g.supported_by_this_node}</p>` + (g.proposals.length ? `<div class="tbl" style="margin-top:10px"><table><tr><th>ID</th><th>Target</th><th>Activation height</th><th>Approvals</th><th>Status</th></tr>${g.proposals.map(p => `<tr><td>${p.id}</td><td>v${p.target_version}</td><td>${p.activation_height}</td><td>${p.approvals.map(a => '#' + a).join(' ')}</td><td>${p.status}</td></tr>`).join('')}</table></div>` : '<p class="muted">No upgrade proposals yet.</p>');
+  } catch (e) { $('stats').innerHTML = `<div class="card bad">RPC error: ${esc(e.message)}</div>`; }
+}
+async function supply() {
+  const s = await api('/api/supply');
+  $('supply').innerHTML = `<table><tr><th>Bucket</th><th>Amount</th></tr>${s.breakdown.map(([k, v]) => `<tr><td>${k}</td><td>${qvl(v)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${s.total_qvl}</b> ${s.invariant_ok ? '<span class="ok">✓ invariant holds</span>' : '<span class="bad">✗</span>'}</td></tr></table>`;
+}
+function txHtml(t) {
+  const rows = [['Hash', `<span class="mono">${t.hash}</span>`], ['Type', t.kind], ['Status', t.status ? t.status + (t.height ? ` (block <a href="#block/${t.height}">${t.height}</a>)` : '') : 'committed']];
+  if (t.amounts) rows.push(['Amounts', '<span class="ok">hidden (shielded)</span>']);
+  if (t.fee !== undefined) rows.push(['Fee (public)', qvl(t.fee)]);
+  if (t.public_stake_amount !== undefined) rows.push(['Stake amount (public)', qvl(t.public_stake_amount) + ' → validator #' + t.validator]);
+  if (t.public_amount !== undefined) rows.push(['Amount (public op)', qvl(t.public_amount)]);
+  if (t.nullifiers) rows.push(['Nullifiers', t.nullifiers.map(x => `<div class="mono">${x}</div>`).join('')]);
+  if (t.commitments) rows.push(['Note commitments', t.commitments.map(x => `<div class="mono">${x}</div>`).join('')]);
+  if (t.proof_system) rows.push(['Proof', `${t.proof_verified ? '<span class="ok">✓ accepted</span>' : '✗'} · ${t.proof_system} · ${t.proof_bytes} bytes<br><span class="warn">${esc(t.proof_note)}</span>`]);
+  if (t.binding_sig_bytes) rows.push(['Binding signature', `ML-DSA-65, ${t.binding_sig_bytes} bytes`]);
+  for (const k of ['target_version', 'activation_height', 'proposal_id', 'name', 'account_id']) if (t[k] !== undefined) rows.push([k, esc(t[k])]);
+  rows.push(['Size', t.size_bytes + ' bytes']);
+  return `<table>${rows.map(([k, v]) => `<tr><th style="width:190px">${k}</th><td>${v}</td></tr>`).join('')}</table>`;
+}
+async function route() {
+  const h = location.hash.slice(1); const d = $('detail'); if (!h) { d.innerHTML = ''; return; }
+  const [kind, id] = h.split('/');
+  try {
+    if (kind === 'block') {
+      const b = await api('/api/block/' + id);
+      d.innerHTML = `<h2>Block ${b.height} <a class="btn small" href="#block/${b.height - 1}">◀</a> <a class="btn small" href="#block/${b.height + 1}">▶</a> <a class="btn small" href="#">✕</a></h2><div class="tbl"><table>
+      <tr><th style="width:190px">Hash</th><td class="mono">${b.hash}</td></tr><tr><th>Parent</th><td class="mono">${b.parent}</td></tr>
+      <tr><th>View / proposer</th><td>${b.view} / #${b.proposer} ${esc(vnames[b.proposer] || '')} (ML-DSA-65 sig ${b.proposer_sig_bytes} B)</td></tr>
+      <tr><th>Justify QC</th><td>view ${b.justify.view}, signers ${b.justify.signers.map(s => '#' + s).join(' ')}, ${b.justify.sig_bytes_total.toLocaleString()} bytes of ML-DSA-65 signatures</td></tr>
+      <tr><th>Protocol</th><td>v${b.protocol_version}</td></tr><tr><th>Time</th><td>${new Date(b.timestamp_ms).toISOString()}</td></tr><tr><th>Size</th><td>${b.size_bytes.toLocaleString()} bytes</td></tr></table></div>
+      ${b.txs.map(t => `<h3 style="margin-top:18px">Tx <a href="#tx/${t.hash}" class="mono">${short(t.hash)}</a></h3><div class="tbl">${txHtml(t)}</div>`).join('') || '<p class="muted">No transactions.</p>'}`;
+    } else if (kind === 'tx') {
+      const t = await api('/api/tx/' + id); d.innerHTML = `<h2>Transaction <a class="btn small" href="#">✕</a></h2><div class="tbl">${txHtml(t)}</div>`;
+    }
+    d.scrollIntoView({ behavior: 'smooth' });
+  } catch (e) { d.innerHTML = `<div class="card bad" style="margin-top:14px">${esc(e.message)}</div>`; }
+}
+$('search').onsubmit = e => { e.preventDefault(); const q = $('q').value.trim(); if (/^\d+$/.test(q)) location.hash = 'block/' + q; else if (q.length === 64) { api('/api/tx/' + q).then(() => location.hash = 'tx/' + q).catch(() => location.hash = 'block/' + q); } };
+window.onhashchange = route; route(); refresh(); supply(); setInterval(refresh, 3000); setInterval(supply, 15000);
+</script></body></html>

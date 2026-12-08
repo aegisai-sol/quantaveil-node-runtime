@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuantaVeil — honest project status</title><link rel="stylesheet" href="assets/style.css"></head><body>
+<main style="max-width:980px">
+<h2 style="margin-top:8px">Honest project status <span class="badge warn">v0.1.0 prototype</span></h2>
+<p class="muted">What actually works today, what is simplified, and what is missing. QuantaVeil is <b>not</b> production-ready and has had <b>no security audit</b>.</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Status</th><th>Notes</th></tr></thead><tbody>
+<tr><td>ML-DSA-65 signatures (FIPS 204)</td><td class="ok">Working</td><td>Block proposals, votes/QCs, staking, governance, tx binding. Via the open-source <span class="pill">fips204</span> Rust crate (not independently audited).</td></tr>
+<tr><td>ML-KEM-768 note encryption (FIPS 203)</td><td class="ok">Working</td><td>Notes encrypted to recipient with KEM + ChaCha20-Poly1305; trial decryption by wallets.</td></tr>
+<tr><td>Shielded notes, commitments, nullifiers, Merkle tree</td><td class="ok">Working</td><td>Double-spends rejected by nullifier set; BLAKE3 commitments; depth-32 tree.</td></tr>
+<tr><td><b>Zero-knowledge proofs (STARK)</b></td><td class="bad">Placeholder</td><td>Transactions carry an <b>UNSOUND placeholder proof</b> (hash of the public inputs). Honest wallets check the rules locally, but a malicious client could forge value. A toy winterfell STARK proves/verifies in the codebase to validate the toolchain; the real shielded-transfer circuit is the top priority.</td></tr>
+<tr><td>HotStuff BFT consensus</td><td class="ok">Working (simplified)</td><td>Chained HotStuff, rotating leaders, stake-weighted QCs, 3-chain commit, view timeouts with NewView. No signed timeout certificates yet.</td></tr>
+<tr><td>Networking</td><td class="warn">Basic</td><td>Independent node processes over TCP (HTTP-based gossip, bootnodes, peer exchange, block sync for late joiners). No libp2p, encryption or DoS hardening yet.</td></tr>
+<tr><td>Staking, rewards, unbonding, slashing</td><td class="ok">Working</td><td>Rewards from a fixed reserve; double-sign evidence slashes 5% and jails.</td></tr>
+<tr><td>Validator-set changes</td><td class="ok">Working</td><td>Register + stake; active set recomputed at epoch boundaries (applies 2 epochs later).</td></tr>
+<tr><td>Governance upgrades</td><td class="ok">Working (minimal)</td><td>Validators propose/approve protocol versions (&gt;2/3 stake); activation height; outdated nodes halt with “UPGRADE REQUIRED”.</td></tr>
+<tr><td>Storage</td><td class="warn">Basic</td><td>Append-only block log + in-memory state replay. RocksDB planned.</td></tr>
+<tr><td>Web wallet</td><td class="ok">Working</td><td>Rust compiled to WebAssembly; keys generated & encrypted in the browser.</td></tr>
+<tr><td>Testnet hosting</td><td class="warn">Demo only</td><td>All validators currently run on one machine operated by the project; public access through a temporary tunnel URL.</td></tr>
+<tr><td>L2 / L3</td><td class="muted">Design only</td><td>Type stubs and roadmap (rollup commitments, bridge deposits).</td></tr>
+</tbody></table></div>
+<h2>Known costs of post-quantum security</h2>
+<div class="tbl"><table><tr><th>Item</th><th>Size</th></tr><tr><td>ML-DSA-65 public key / signature</td><td>1,952 B / 3,309 B</td></tr><tr><td>ML-KEM-768 public key / ciphertext</td><td>1,184 B / 1,088 B</td></tr><tr><td>Address (hex)</td><td>~2,509 characters</td></tr><tr><td>Quorum certificate (3 of 4 validators)</td><td>~9.9 KB of signatures</td></tr></table></div>
+</main>
+<script type="module">import { nav } from './assets/app.js'; nav('status.html');</script></body></html>

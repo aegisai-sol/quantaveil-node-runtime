@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuantaVeil User Guide</title><link rel="stylesheet" href="assets/style.css"></head><body>
+<main style="max-width:860px">
+<h2 style="margin-top:8px">User guide</h2>
+<p class="muted">Everything happens in your browser. You don't need to install or build anything.</p>
+<div class="notice">This is a public <b>testnet prototype</b>. Test QVL have no value. The privacy proofs are placeholders and the software is not audited.</div>
+<h2>1. Create your wallet</h2>
+<ol><li>Open <a href="wallet.html">Wallet</a> and choose a password (it encrypts the wallet inside your browser).</li>
+<li>Click <b>Create wallet</b>. A random 32-byte seed is generated locally using WebAssembly. From it the wallet derives:
+<ul><li>an <b>ML-DSA-65</b> key (post-quantum signatures, used for staking),</li><li>an <b>ML-KEM-768</b> key (post-quantum encryption, so others can send you encrypted notes),</li><li>a private spending key and nullifier key for shielded notes.</li></ul></li>
+<li><b>Write down the seed</b> shown once in the pop-up. It is the only way to restore your wallet (“Import from seed”). Anyone with the seed can spend your funds.</li></ol>
+<h2>2. Get test QVL</h2>
+<p>Click <b>💧 Get 100 test QVL</b>. The faucet sends you a private note; it appears after ~3–5 seconds (one block to include, a 3-chain to finalise). Limited to one request per address every few minutes.</p>
+<h2>3. Receive</h2>
+<p>Copy your address (it starts with <span class="pill">qv1</span>). It is long because it contains a post-quantum encryption key — always copy/paste it, never type it.</p>
+<h2>4. Send privately</h2>
+<p>Paste the recipient address, enter amount and optional memo, click <b>Send private transaction</b>. Your browser selects your notes, builds the transaction (nullifiers for spent notes, new encrypted notes for the recipient and your change), signs it with a one-time ML-DSA-65 key and submits it to the network. On the <a href="explorer.html">explorer</a> anyone can see that a transaction happened, its fee and its nullifiers/commitments — but not the amount, sender or receiver.</p>
+<h2>5. Stake and earn rewards</h2>
+<p>Choose a validator and an amount, click <b>Stake</b>. Staking moves QVL from your private balance into a public staking account (staked amounts are visible, like on other PoS chains). Rewards accrue every block from the staking reserve. <b>Withdraw rewards</b> moves them back into a private note. <b>Unstake</b> starts an unbonding period (30 blocks on this testnet) after which the stake becomes withdrawable.</p>
+<h2>6. Viewing key</h2>
+<p>“Copy viewing key” gives read-only access (e.g. for an auditor or accountant): it can see your incoming notes and spends, but cannot move funds.</p>
+<h2>7. Using a different network endpoint</h2>
+<p>The site talks to a public RPC node. Use “change” in the footer to point it at another node (e.g. your own: <span class="pill">http://127.0.0.1:8545</span>).</p>
+<h2>FAQ</h2>
+<p><b>Is there mining?</b> No. QVL comes from the genesis distribution and staking rewards (proof of stake).<br>
+<b>What is the total supply?</b> Fixed at 1,000,000,000 QVL; the explorer shows a live supply check.<br>
+<b>Why are transactions so big?</b> Post-quantum signatures (ML-DSA-65: 3,309 bytes) and keys are much larger than classical ones; see the <a href="status.html">status page</a>.<br>
+<b>Where is my wallet stored?</b> Encrypted in this browser's local storage. Clearing site data deletes it — keep your seed.</p>
+</main>
+<script type="module">import { nav } from './assets/app.js'; nav('guide.html');</script></body></html>
