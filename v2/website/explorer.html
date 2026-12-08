@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Explorer: QuantaVeil</title><link rel="stylesheet" href="assets/site.css"></head><body>
+<main class="wrap">
+<div class="hero" style="padding-bottom:6px"><h1>Explorer</h1>
+<p class="mut">Reads directly from public nodes with automatic failover (<span id="ep">connecting...</span>). Shielded payments show no amounts or parties: only commitments and nullifiers.</p>
+<div class="row"><input id="q" placeholder="Block height, block hash or transaction hash"><button class="btn" id="go" style="flex:0 0 auto">Search</button></div></div>
+<div id="tba" class="card net-main" style="display:none"><h3>Mainnet: launch date TBA</h3><p class="mut">Mainnet is built and ready but not launched. No blocks exist yet; there is nothing to explore.</p></div>
+<section id="main"><div class="grid" id="stats"></div>
+<div id="detail"></div>
+<h2 style="margin-top:20px">Latest blocks</h2><div class="tbl"><table id="blocks"><tr><td>loading...</td></tr></table></div>
+<h2 style="margin-top:20px">Tokens</h2><div class="tbl"><table id="tokens"><tr><td>loading...</td></tr></table></div>
+<h2 style="margin-top:20px">Upgrade signalling (BIP9-style deployments)</h2><div class="tbl"><table id="deps"></table></div></section>
+</main>
+<script src="assets/site.js"></script><script>
+qvHeader('explorer.html'); qvFooter();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ago = ms => { const s = Math.round((Date.now() - ms) / 1000); return s < 120 ? s + ' s ago' : Math.round(s / 60) + ' min ago'; };
+async function load() {
+  const c = await qvCfg();
+  if (QV.net === 'mainnet' && qvMainState(c.mainnet).s !== 'live') { document.getElementById('tba').style.display = ''; document.getElementById('main').style.display = 'none'; return; }
+  try {
+    const s = await qvApi('/api/status'); document.getElementById('ep').textContent = QV.endpoint;
+    const st = [['Height', s.height], ['Difficulty', s.difficulty.cpu.toLocaleString('en-US')], ['Network hashrate', Math.round(s.network_hashrate.cpu).toLocaleString('en-US') + ' H/s'],
+      ['Mined so far', qvFmt(s.mined_total)], ['Unmined reserve', qvFmt(s.unmined_reserve)], ['Next block reward', qvFmt(s.next_subsidy)], ['Burned (token fees)', qvFmt(s.total_burned || 0)],
+      ['Mempool', s.mempool], ['PoW', s.pow], ['Proof system', s.proof_system + ' (placeholder)']];
+    document.getElementById('stats').innerHTML = st.map(([k, v]) => `<div class="card"><div class="mut">${k}</div><b>${esc(v)}</b></div>`).join('');
+    document.getElementById('deps').innerHTML = '<tr><th>Bit</th><th>Deployment</th><th>Status</th><th>Since</th></tr>' + Object.values(s.deployments || {}).map(d => `<tr><td>${d.bit}</td><td>${esc(d.name)}</td><td>${esc(d.status)}</td><td>${d.since_height}</td></tr>`).join('');
+    const bl = await qvApi('/api/blocks/latest?limit=15');
+    document.getElementById('blocks').innerHTML = '<tr><th>Height</th><th>Hash</th><th>Age</th><th>Txs</th><th>Reward</th></tr>' + bl.map(b => `<tr><td><a href="#" onclick="show('${b.height}');return false">${b.height}</a></td><td class="k"><code>${b.hash.slice(0, 16)}...</code></td><td>${ago(b.timestamp_ms)}</td><td>${b.tx_count}</td><td>${qvFmt(b.coinbase_total)}</td></tr>`).join('');
+    const tk = await qvApi('/api/tokens');
+    document.getElementById('tokens').innerHTML = tk.length ? '<tr><th>Symbol</th><th>Name</th><th>Supply</th><th>Created at</th><th>Authority</th></tr>' + tk.map(t => `<tr><td><b>${esc(t.symbol)}</b></td><td>${esc(t.name)}</td><td>${(t.supply / 10 ** t.decimals).toLocaleString('en-US')}</td><td>${t.created_height}</td><td><span class="pill">fixed supply / no authority</span></td></tr>`).join('') : '<tr><td class="mut">No tokens yet. Create one with <a href="forge.html">Forge</a>.</td></tr>';
+  } catch (e) { document.getElementById('ep').textContent = 'no public node answered: ' + e.message; }
+}
+async function show(id) {
+  const d = document.getElementById('detail');
+  try {
+    let v;
+    try { v = await qvApi('/api/block/' + encodeURIComponent(id)); } catch (_) { v = await qvApi('/api/tx/' + encodeURIComponent(id)); }
+    d.innerHTML = `<div class="card" style="margin-top:14px"><h3>${v.height !== undefined && v.hash ? 'Block ' + v.height : 'Transaction'}</h3><pre>${esc(JSON.stringify(v, null, 1).slice(0, 6000))}</pre></div>`;
+  } catch (e) { d.innerHTML = `<div class="card" style="margin-top:14px">Not found: ${esc(id)}</div>`; }
+}
+document.getElementById('go').onclick = () => show(document.getElementById('q').value.trim());
+document.getElementById('q').onkeydown = e => { if (e.key === 'Enter') show(e.target.value.trim()); };
+load(); setInterval(load, 20000);
+</script></body></html>

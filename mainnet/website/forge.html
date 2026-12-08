@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forge: create tokens and L2s on QuantaVeil</title><link rel="stylesheet" href="assets/site.css"></head><body>
+<main class="wrap">
+<div class="hero"><h1>Forge</h1><p>Create a native QRC-1 token or anchor an L2/L3 chain to QuantaVeil. Your keys never leave your computer: Forge builds the exact wallet command, you run it locally with <code>qv-wallet</code> (in-browser signing arrives with the browser wallet).</p></div>
+<div id="tba" class="card net-main" style="display:none"><h3>Mainnet: launch date TBA</h3><p class="mut">Token creation on mainnet is disabled until launch. Switch to Testnet v2 with the badge at the top.</p></div>
+<section id="forms"><div class="grid">
+<div class="card"><h3>Create a token (QRC-1)</h3>
+ <label>Name</label><input id="t-name" value="My Test Token" maxlength="64">
+ <label>Symbol (1-12, A-Z 0-9)</label><input id="t-sym" value="MTT" maxlength="12">
+ <div class="row"><div><label>Decimals (0-18)</label><input id="t-dec" type="number" value="6" min="0" max="18"></div><div><label>Total supply</label><input id="t-sup" type="number" value="1000000" min="1"></div></div>
+ <p class="mut">Supply is fixed forever (no mint authority). Fee: <b>1 QVL</b> creation fee (0.5 QVL burned, 0.5 QVL to the miner) + <b>0.0001 QVL</b> normal tx fee, paid from your shielded QVL. Confirmed in the next block.</p>
+ <pre id="t-cmd"></pre><button class="btn sec" onclick="navigator.clipboard.writeText(document.getElementById('t-cmd').textContent)">Copy command</button></div>
+<div class="card"><h3>Anchor an L2 / L3 (rollup commit)</h3>
+ <div class="row"><div><label>Rollup ID</label><input id="l-id" type="number" value="1" min="0"></div><div><label>L2 height</label><input id="l-h" type="number" value="1" min="1"></div></div>
+ <label>State root (32-byte hex)</label><input id="l-root" placeholder="64 hex characters">
+ <label>Data blob file (optional, data availability)</label><input id="l-file" placeholder="batch-0001.bin">
+ <p class="mut">The first commit to an unused rollup ID makes your account its sequencer. Every commit is a normal transaction (min fee 0.0001 QVL).</p>
+ <pre id="l-cmd"></pre><button class="btn sec" onclick="navigator.clipboard.writeText(document.getElementById('l-cmd').textContent)">Copy command</button></div>
+</div>
+<div class="card" style="margin-top:14px"><h3>Before you start</h3><pre>qv-wallet --network testnet-v2 --wallet wallet-testnet.json new      # once
+qv-wallet --wallet wallet-testnet.json address                         # mine to this address (qvt1...)
+qv-node mine --address $(qv-wallet --wallet wallet-testnet.json address) --threads 2
+qv-wallet --wallet wallet-testnet.json balance</pre><p class="mut">Token balances: <code>qv-wallet tokens</code>. Send: <code>qv-wallet token-send --token &lt;id&gt; --to &lt;account-id&gt; --amount N</code>.</p></div></section>
+</main>
+<script src="assets/site.js"></script><script>
+qvHeader('forge.html'); qvFooter();
+const q = id => document.getElementById(id);
+function upd() {
+  const sym = q('t-sym').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); q('t-sym').value = sym;
+  const dec = Math.max(0, Math.min(18, +q('t-dec').value || 0)), sup = BigInt(Math.max(1, Math.floor(+q('t-sup').value || 1))) * 10n ** BigInt(dec);
+  const name = q('t-name').value.replace(/"/g, '');
+  q('t-cmd').textContent = `qv-wallet --network testnet-v2 --wallet wallet-testnet.json token-create --symbol ${sym} --name "${name}" --decimals ${dec} --supply ${sup} --wait`;
+  const root = (q('l-root').value.trim() || '<state-root-hex>');
+  q('l-cmd').textContent = `qv-wallet --network testnet-v2 --wallet wallet-testnet.json l2-commit --rollup-id ${+q('l-id').value || 0} --l2-height ${+q('l-h').value || 1} --state-root ${root}${q('l-file').value.trim() ? ' --data-file ' + q('l-file').value.trim() : ''} --wait`;
+}
+document.querySelectorAll('input').forEach(i => i.oninput = upd); upd();
+qvCfg().then(c => { if (QV.net === 'mainnet' && qvMainState(c.mainnet).s !== 'live') { q('tba').style.display = ''; q('forms').style.display = 'none'; } });
+</script></body></html>

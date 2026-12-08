@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mining pool: QuantaVeil</title><link rel="stylesheet" href="assets/site.css"></head><body>
+<main class="wrap"><div class="hero"><h1>Mining: solo now, pool coming</h1>
+<p>On the public beta you mine <b>solo</b>: your node builds blocks and the whole reward goes to your address. The QuantaVeil Pool is a <b>decentralised share-chain</b> (P2Pool-style): no operator, no custody, payouts directly in the block's coinbase, 0% fee. It is implemented in the node and passes our unit tests (including members dropping out); it opens on the public testnet after a multi-node public test.</p></div>
+<section><div class="grid">
+<div class="card"><h3>Mine solo (today)</h3><pre>qv-node init --network testnet-v2
+qv-node mine --threads 2 --cpu-percent 80
+qv-node status</pre></div>
+<div class="card"><h3>Join QuantaVeil Pool <span class="pill prev">COMING</span></h3><p class="mut">One command once open: <code>qv-node mine --pool qvpool:&lt;id&gt;@&lt;members&gt;</code>. Members carry the share chain; if every server we run disappears, the pool keeps going.</p><a class="btn dis">Join: coming soon</a></div>
+<div class="card"><h3>Create your own pool <span class="pill prev">COMING</span></h3><p class="mut">Any group of nodes (2, 3, 10...) can form a named pool with its own share chain and invite string. No leader; miners fail over between members automatically.</p></div>
+</div></section></main>
+<script src="assets/site.js"></script><script>qvHeader('pool.html'); qvFooter();</script></body></html>

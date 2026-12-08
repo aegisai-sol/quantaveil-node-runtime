@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEX and swaps (preview): QuantaVeil</title><link rel="stylesheet" href="assets/site.css"></head><body>
+<main class="wrap"><div class="hero"><h1>DEX &amp; atomic swaps <span class="pill prev">PREVIEW</span></h1>
+<p>Not live yet. This page shows what is coming so you can plan. Nothing here moves coins.</p></div>
+<section><div class="grid">
+<div class="card"><h3>Native AMM pools</h3><p class="mut">Constant-product pools (x &middot; y = k) for QVL/QRC-1 and QRC-1/QRC-1 pairs, implemented as native transactions (no smart contract), LP shares as tokens, 0.3% pool fee to liquidity providers. Status: design; testnet prototype after the beta.</p>
+<div class="row"><div><label>From</label><select disabled><option>QVL</option></select></div><div><label>To</label><select disabled><option>MTT (example)</option></select></div></div><label>Amount</label><input disabled placeholder="0.0"><a class="btn dis">Swap: coming soon</a></div>
+<div class="card"><h3>Cross-chain atomic swaps (HTLC)</h3><p class="mut">Trade QVL for BTC, ETH or USDT without a custodian: both sides lock coins with the same hash lock and a time lock; revealing the secret on one chain lets the other side claim on the other chain, or both refund after the timeout. QuantaVeil's side uses a post-quantum-safe hash (BLAKE3/SHA-256 preimage). The BTC/ETH side is only as quantum-safe as those chains. Status: design; testnet prototype later; mainnet listings and bridges later.</p></div>
+</div></section></main>
+<script src="assets/site.js"></script><script>qvHeader('dex.html'); qvFooter();</script></body></html>

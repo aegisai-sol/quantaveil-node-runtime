@@ -1,0 +1,21 @@
+{
+  "testnet": {
+    "id": "testnet-v2", "chain_id": "quantaveil-testnet-v2", "status": "live",
+    "label": "TESTNET v2 (beta)", "warning": "coins have NO value",
+    "address_prefix": "qvt1", "rpc_port": 8545,
+    "endpoints": ["https://qv-v2-seed-production.up.railway.app", "https://qv-v2-seed-render.onrender.com"],
+    "seeds": ["wss://qv-v2-seed-production.up.railway.app/p2p/ws", "wss://qv-v2-seed-render.onrender.com/p2p/ws"]
+  },
+  "mainnet": {
+    "id": "mainnet", "chain_id": "quantaveil-mainnet", "status": "tba", "launch_time_ms": 0,
+    "label": "MAINNET", "warning": "real value",
+    "address_prefix": "qv1", "rpc_port": 9545,
+    "endpoints": ["https://qv-main-seed-production.up.railway.app", "https://qv-main-seed-render.onrender.com"],
+    "seeds": ["wss://qv-main-seed-production.up.railway.app/p2p/ws", "wss://qv-main-seed-render.onrender.com/p2p/ws"]
+  },
+  "release": {
+    "tag": "v2.0.0-beta.1", "version": "2.0.0-beta.1",
+    "base": "https://github.com/aegisai-sol/quantaveil-node-runtime/releases/download/v2.0.0-beta.1/",
+    "page": "https://github.com/aegisai-sol/quantaveil-node-runtime/releases/tag/v2.0.0-beta.1"
+  }
+}

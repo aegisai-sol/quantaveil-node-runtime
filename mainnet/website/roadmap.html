@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roadmap: QuantaVeil</title><link rel="stylesheet" href="assets/site.css"></head><body>
+<main class="wrap"><div class="hero"><h1>Roadmap</h1><p>Honest progress, phase by phase. Percentages are our own estimate of the work done, updated with each release. <span class="mut" id="upd"></span></p></div>
+<section id="rm"></section></main>
+<script src="assets/site.js"></script><script>
+qvHeader('roadmap.html'); qvFooter();
+fetch('roadmap.json', {cache: 'no-store'}).then(r => r.json()).then(r => {
+  document.getElementById('upd').textContent = 'Last updated ' + r.updated + '.';
+  document.getElementById('rm').innerHTML = r.phases.map((p, i) => `<div class="card reveal" style="margin-bottom:12px"><h3>${i + 1}. ${p.name} <span class="pill ${p.status === 'done' ? 'live' : p.status.startsWith('ready') ? 'tba' : p.status === 'planned' ? '' : 'prev'}">${p.status.toUpperCase()}</span></h3>
+    <div class="bar"><div class="fill" data-pct="${p.pct}"></div><span>${p.pct}%</span></div>
+    <ul>${p.milestones.map(([m, d]) => `<li>${d ? '&#10003;' : '&#9675;'} ${m}</li>`).join('')}</ul></div>`).join('');
+  qvAnimate();
+});
+</script></body></html>

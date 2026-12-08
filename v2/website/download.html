@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Download: QuantaVeil</title><link rel="stylesheet" href="assets/site.css"></head><body>
+<main class="wrap">
+<div class="hero"><h1>Download</h1><p>Release <b id="ver"></b> (public beta). Every file is listed in <a id="sums">SHA256SUMS</a>, signed with the QuantaVeil ML-DSA-65 release key (<code>qv-node release verify --file SHA256SUMS</code>). Prototype software, not audited: use it only on testnet.</p>
+<p id="rec" class="mut"></p></div>
+<section><h2>QuantaVeil Node <span class="mut" style="font-size:.6em">(node + built-in miner + CLI wallet)</span></h2><div class="grid" id="node"></div>
+<p class="mut">The node package contains <code>qv-node</code> (full node, miner, status), <code>qv-wallet</code> (CLI wallet) and <code>qv-miner</code> (standalone miner), plus install scripts for systemd / Windows service / launchd.</p></section>
+<section><h2>QuantaVeil Miner <span class="mut" style="font-size:.6em">(standalone, for rigs)</span></h2><div class="grid" id="miner"></div>
+<pre>qv-miner --url http://127.0.0.1:8545 --address qvt1... --threads 4 --cpu-percent 80
+# or edit qv-miner.json (written on first run) and run: qv-miner</pre>
+<p class="mut">Solo mining to your own node. Pool mining: solo mining now, pool coming.</p></section>
+<section id="wallets"><h2>Wallets</h2><div class="grid">
+ <div class="card"><h3>CLI wallet <span class="pill live">AVAILABLE</span></h3><p class="mut">Included in the node package (<code>qv-wallet</code>). <code>qv-wallet --network testnet-v2 new</code>, <code>balance</code>, <code>send</code>, <code>token-create</code>.</p></div>
+ <div class="card"><h3>Browser extension <span class="pill prev">COMING SOON</span></h3><p class="mut">Chrome / Firefox / Brave wallet extension with network badge and switch. In development.</p><a class="btn dis">Not released yet</a></div>
+ <div class="card"><h3>Mobile web wallet (PWA) <span class="pill prev">COMING SOON</span></h3><p class="mut">Install from the browser on Android and iOS. Will live at <a href="wallet/">/wallet</a>.</p><a class="btn sec" href="wallet/">Open /wallet</a></div>
+ <div class="card"><h3>Desktop wallet app <span class="pill">PLANNED</span></h3><p class="mut">Windows / macOS / Linux: wallet-only, full node and mining modes with a CPU% slider, network switch and a Forge tab.</p></div>
+ <div class="card"><h3>Android APK / iOS <span class="pill">PLANNED</span></h3><p class="mut">Android: node, light wallet, mining only while charging (opt-in). iOS: light wallet only (iOS does not allow background mining).</p></div>
+</div></section>
+<section><h2>Docker</h2><pre># the image is built locally from the signed release (no registry needed)
+tar xzf quantaveil-node-*-docker.tar.gz && docker build -t quantaveil/node:testnet-v2 quantaveil-node-*-docker
+docker run -d --name qv -p 127.0.0.1:8545:8545 -v qv:/data -e QV_MINE_THREADS=2 quantaveil/node:testnet-v2</pre></section>
+<section><h2>macOS note</h2><p class="mut">macOS builds are unsigned during the beta. After unpacking, run <code>xattr -dr com.apple.quarantine quantaveil-node-*</code> or right-click &rarr; Open &rarr; "Open anyway" in System Settings &rarr; Privacy &amp; Security.</p></section>
+</main>
+<script src="assets/site.js"></script><script>
+qvHeader('download.html'); qvFooter();
+(async () => {
+  const c = await qvCfg(); const r = c.release, v = r.version, b = r.base, os = qvOS();
+  document.getElementById('ver').textContent = r.tag; document.getElementById('sums').href = b + 'SHA256SUMS';
+  const N = [['linux','Linux x86_64','quantaveil-node-'+v+'-linux-x86_64.tar.gz','.deb: quantaveil-node_'+v+'_amd64.deb'],
+    ['linux-arm64','Linux arm64 (Raspberry Pi 4/5)','quantaveil-node-'+v+'-linux-arm64.tar.gz','.deb: quantaveil-node_'+v+'_arm64.deb'],
+    ['linux-armv7','Linux armv7 (32-bit Pi)','quantaveil-node-'+v+'-linux-armv7.tar.gz',''],
+    ['windows','Windows x86_64','quantaveil-node-'+v+'-windows-x86_64.zip',''],
+    ['macos','macOS (Apple silicon + Intel)','quantaveil-node-'+v+'-macos-universal.tar.gz','built by GitHub Actions; unsigned']];
+  const card = (k, t, f, x, pre) => `<div class="card"><h3>${t}</h3><a class="btn ${k===os?'rec':''}" href="${b}${f}">${k===os?'Recommended for you: ':''}Download</a>${x?`<p class="mut">${x.startsWith('.deb')?`<a href="${b}${x.split(': ')[1]}">${x}</a>`:x}</p>`:''}<p class="mut k">${f}</p></div>`;
+  document.getElementById('node').innerHTML = N.map(n => card(...n)).join('');
+  document.getElementById('miner').innerHTML = N.map(([k,t,f]) => card(k, t, f.replace('quantaveil-node-','quantaveil-miner-'), '')).join('');
+  document.getElementById('rec').textContent = os === 'mobile' ? 'On a phone? The mobile web wallet is coming soon; nodes run on desktop, server or Raspberry Pi.' : 'We detected: ' + os + '. The recommended download is highlighted.';
+})();
+</script></body></html>
