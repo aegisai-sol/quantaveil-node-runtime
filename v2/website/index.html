@@ -1,75 +1,73 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>QuantaVeil: post-quantum, private, mined like Bitcoin</title><meta name="description" content="QuantaVeil is a post-quantum, privacy-by-default proof-of-work blockchain. Fair launch: no premine, no token sale. Public beta testnet v2 is live.">
-<link rel="stylesheet" href="assets/site.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Veylon: post-quantum private Layer 1</title><meta name="description" content="Veylon: post-quantum private Layer 1 blockchain. Public beta testnet v2."><meta name="theme-color" content="#120A2E">
+<link rel="icon" type="image/png" href="./assets/favicon.png"><link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<meta property="og:title" content="Veylon: post-quantum private Layer 1"><meta property="og:description" content="Veylon: post-quantum private Layer 1 blockchain. Public beta testnet v2."><meta property="og:image" content="./assets/logo-512.png">
+<link rel="stylesheet" href="./assets/site.css"></head><body>
 <main class="wrap">
+
 <div class="hero">
-  <h1>A modern Bitcoin: post-quantum, private by default, mined on ordinary computers.</h1>
-  <p>QuantaVeil is a proof-of-work blockchain. Signatures are ML-DSA-65 (NIST FIPS 204), payments are shielded notes, and mining uses QV-RAM, a memory-latency-bound algorithm, so a normal PC competes fairly. Fair launch: no premine, no token sale, no staking. Coins only come from mining.</p>
-  <a class="btn" id="dl-main" href="download.html">Download node + miner</a>
-  <a class="btn sec" href="#quick">Quick start (1 command)</a>
-  <a class="btn sec" href="technology.html">Technology</a>
-  <p style="margin-top:10px"><span class="pill pq">POST-QUANTUM READY</span> <span class="mut">ML-DSA-65 signatures &middot; ML-KEM-768 note encryption &middot; BLAKE3 hashing &middot; algorithm IDs for future upgrades</span></p>
+ <img class="hero-logo" src="assets/logo-192.png" alt="Veylon logo" width="120" height="120">
+ <h1>Private money for the <span class="grad">post-quantum</span> era.</h1>
+ <p class="lead">Veylon is a Layer 1 blockchain built from the first block on NIST post-quantum cryptography, private by default, mined fairly with no premine.</p>
+ <div class="row simple-only" style="margin-top:22px"><a class="btn big" id="cta-dl" href="download.html">Download Veylon</a><a class="btn sec big" href="wallet/">Open web wallet</a></div>
+ <div class="adv" style="margin-top:22px"><pre>curl -s http://127.0.0.1:8545/api/status            # REST
+curl -s -X POST http://127.0.0.1:8545/rpc -d '{"jsonrpc":"2.0","id":1,"method":"veylon_status"}'   # JSON-RPC 2.0
+curl -s https://&lt;this-site&gt;/agent.json              # AI-agent discovery (read-only + signed-tx submit)</pre>
+ <div class="row"><a class="btn" href="download.html">Binaries &amp; checksums</a><a class="btn sec" href="docs.html#api">API reference</a><a class="btn sec" href="agent.json">agent.json</a></div></div>
+ <p class="small mut" style="margin-top:14px">Public beta on testnet v2: coins have no value. Mainnet is stopped (no launch date).</p>
 </div>
-
-<section id="networks"><h2>Networks</h2>
-<div class="grid">
-  <div class="card net-test"><h3>Testnet v2 (public beta) <span class="pill live">LIVE</span></h3>
-    <p class="mut">For testing. Coins have NO monetary value; the chain may be reset. Addresses start with <code>qvt1</code>. Default port 8545.</p>
-    <table id="tn-stats"><tr><td>Status</td><td>loading...</td></tr></table>
-    <a class="btn" href="download.html">Join testnet</a> <a class="btn sec" href="explorer.html">Explorer</a></div>
-  <div class="card net-main"><h3>Mainnet <span class="pill tba" id="mn-pill">READY: LAUNCH DATE TBA</span></h3>
-    <p class="mut">Built and ready: its own genesis, network ID, ports (9545), address prefix (<code>qv1</code>), data folder and seed nodes. Fair launch: nodes refuse to mine or accept blocks before the public start time, which will be announced in advance so anyone can mine from block 1.</p>
-    <table><tr><td>Start time</td><td id="mn-start">TBA</td></tr><tr><td>Genesis</td><td><code>quantaveil-mainnet</code></td></tr><tr><td>Premine</td><td>none (0 QVL)</td></tr><tr><td>Seeds</td><td id="mn-seeds" class="k"></td></tr></table>
-    <a class="btn dis" id="mn-btn" href="explorer.html">Mainnet: not launched yet</a></div>
+<section><h2>Live network <span class="pill" id="net-pill">checking</span></h2>
+ <div class="kpi" id="kpi"><div><b id="k-h">&ndash;</b><span>Block height</span></div><div><b id="k-bt">&ndash;</b><span>Target block time</span></div><div><b id="k-hr">&ndash;</b><span>Network hashrate</span></div><div><b id="k-peers">&ndash;</b><span>Peers of this node</span></div><div><b id="k-mined">&ndash;</b><span>VEY mined so far</span></div><div><b id="k-sh">&ndash;</b><span>Shielded pool</span></div></div>
+ <p class="small mut" id="net-msg" style="margin-top:10px"></p>
+</section>
+<section><h2>Everything you need</h2><div class="grid">
+ <a class="card" href="wallet/" style="color:inherit"><div class="ico">&#9673;</div><h3>Wallet</h3><p class="mut">Create a post-quantum wallet in your browser or phone. Keys never leave your device.</p><span class="pill live">Live on testnet</span></a>
+ <a class="card" href="download.html" style="color:inherit"><div class="ico">&#9881;</div><h3>Node &amp; Miner</h3><p class="mut">One download for Windows or Linux. Double-click to run a full node, mine, and open the wallet.</p><span class="pill live">Linux &amp; Windows</span></a>
+ <a class="card" href="explorer.html" style="color:inherit"><div class="ico">&#9636;</div><h3>Explorer</h3><p class="mut">Blocks, transactions and network health, straight from a live node. Amounts stay private.</p><span class="pill live">Live</span></a>
+ <a class="card" href="forge.html" style="color:inherit"><div class="ico">&#10022;</div><h3>Forge</h3><p class="mut">Create native VRC-1 tokens and anchor Layer 2 / Layer 3 rollups on Veylon.</p><span class="pill live">Live on testnet</span></a>
+ <a class="card" href="dex.html" style="color:inherit"><div class="ico">&#8646;</div><h3>DEX</h3><p class="mut">Native AMM pools and cross-chain atomic swaps. Design stage, nothing simulated.</p><span class="pill prev">Preview</span></a>
+ <a class="card" href="rwa.html" style="color:inherit"><div class="ico">&#9878;</div><h3>Real-world assets</h3><p class="mut">VRC-4 tokens with issuer, documents and compliance hooks.</p><span class="pill prev">Preview</span></a>
 </div></section>
-
-<section id="quick"><h2>Quick start: run a node and mine (testnet)</h2>
-<div class="grid">
-  <div class="card"><h3>Linux / macOS</h3><pre>curl -fsSL https://raw.githubusercontent.com/aegisai-sol/quantaveil-node-runtime/main/install.sh | sh -s -- --mine</pre><p class="mut">Downloads the signed release for your CPU, checks SHA256SUMS, creates <code>~/.quantaveil/testnet-v2</code> with a new wallet key, starts the node and mines with 2 threads.</p></div>
-  <div class="card"><h3>Windows (PowerShell)</h3><pre>iwr -useb https://raw.githubusercontent.com/aegisai-sol/quantaveil-node-runtime/main/install.ps1 | iex</pre><p class="mut">Same on Windows. Then <code>qv-node mine</code> to start mining, <code>qv-node status</code> for hashrate and found blocks.</p></div>
-  <div class="card"><h3>Manual</h3><pre>qv-node init --network testnet-v2
-qv-node mine --threads 2
-qv-node status</pre><p class="mut">A node that does not mine still verifies and relays everything; it earns no block rewards (like Bitcoin), but it keeps the network decentralised.</p></div>
+<section><h2>Built different</h2><div class="grid two">
+ <div class="card"><h3>Post-quantum from genesis</h3><p class="mut">ML-DSA-65 signatures (FIPS 204), ML-KEM-768 encryption (FIPS 203), BLAKE3 hashing. Every key and signature carries an algorithm id, so the chain can adopt new algorithms by miner vote without a reset.</p></div>
+ <div class="card"><h3>Private by default</h3><p class="mut">Shielded notes hide amounts and parties. Honest status: the zero-knowledge validity proof on testnet v2 is still a placeholder; a real STARK proof is in progress and required before private transactions reach mainnet.</p></div>
+ <div class="card"><h3>Fair launch, no admin keys</h3><p class="mut">1,000,000,000 VEY cap, no premine, no dev fee, no token sale. Rules change only through a QIP and 90% miner signalling.</p></div>
+ <div class="card"><h3>Proof of RAM</h3><p class="mut">QV-RAM mining is memory-latency bound and tied to recent chain state, so ordinary computers stay competitive and miners run real full nodes.</p></div>
 </div></section>
+<section><h2>Honest status</h2><div class="card tscroll"><table>
+ <tr><th>Component</th><th>Status</th></tr>
+ <tr><td>Testnet v2 (proof of work)</td><td><span class="pill warn">Public beta</span> <span class="mut small">no public seed node online yet</span></td></tr>
+ <tr><td>Mainnet</td><td><span class="pill bad">Stopped</span> <span class="mut small">owner decision 2026-12-09, no launch date</span></td></tr>
+ <tr><td>Post-quantum signatures &amp; encryption</td><td><span class="pill live">Live on testnet</span></td></tr>
+ <tr><td>Crypto-agility (algorithm ids, hybrid, key migration)</td><td><span class="pill live">Live on testnet</span></td></tr>
+ <tr><td>Zero-knowledge (STARK) privacy proof</td><td><span class="pill warn">Placeholder</span> <span class="mut small">real STARK in progress</span></td></tr>
+ <tr><td>P2P transport encryption</td><td><span class="pill warn">Classical TLS</span> <span class="mut small">post-quantum transport planned</span></td></tr>
+ <tr><td>Security audit</td><td><span class="pill">Not yet</span></td></tr>
+</table></div></section>
 
-<section><h2>What you can do</h2>
-<div class="grid">
-  <div class="card"><h3>Mine QVL</h3><p class="mut">CPU (and GPU via OpenCL) mining with QV-RAM. Solo mining works today. <b>Pool:</b> solo mining now, pool coming (decentralised share-chain pool, no operator).</p><a class="btn sec" href="pool.html">Pool status</a></div>
-  <div class="card"><h3>Create a token (Forge)</h3><p class="mut">Native QRC-1 tokens: name, symbol, decimals, supply. Fee: 1 QVL (half goes to the miner, half is burned) plus the normal tx fee.</p><a class="btn sec" href="forge.html">Open Forge</a></div>
-  <div class="card"><h3>Explorer</h3><p class="mut">Blocks, transactions, tokens, supply, upgrade signalling: read from any public node with automatic failover.</p><a class="btn sec" href="explorer.html">Open explorer</a></div>
-  <div class="card"><h3>RWA tokenization <span class="pill prev">PREVIEW</span></h3><p class="mut">Issuer, asset metadata, document hash, allowlist, freeze and redemption. Testnet preview: spec + form; on-chain module (QRC-4) not activated yet.</p><a class="btn sec" href="rwa.html">Preview</a></div>
-  <div class="card"><h3>DEX / swaps <span class="pill prev">PREVIEW</span></h3><p class="mut">Native AMM pools (QVL/QRC) and HTLC atomic swaps to BTC/ETH: design published, testnet prototype coming next.</p><a class="btn sec" href="dex.html">Preview</a></div>
-  <div class="card"><h3>Wallets</h3><p class="mut">CLI wallet now. Browser extension and mobile web wallet (PWA) are in progress; desktop wallet app is planned.</p><a class="btn sec" href="download.html#wallets">Wallets</a></div>
-</div></section>
-
-<section><h2>Honest status (beta)</h2>
-<div class="card"><ul>
-<li><b>Real:</b> PoW chain with QV-RAM, LWMA difficulty, fixed emission by height (1B cap, no premine), ML-DSA-65 signatures with algorithm IDs and key migration, BIP9-style upgrade signalling, native tokens, P2P mesh with peer exchange and peers.dat, signed releases.</li>
-<li><b>Placeholder:</b> shielded-spend validity proofs on testnet v2 use a placeholder proof system (amounts and notes are hidden from the explorer, but the zero-knowledge proof is not real yet). A STARK-based proof is the next major milestone.</li>
-<li><b>Not yet:</b> pool share-chain on the public testnet, desktop/mobile apps, DEX, RWA module, external audits.</li>
-</ul></div></section>
 </main>
-<script src="assets/site.js"></script>
+<script src="./assets/site.js" data-root="./"></script>
+<script>veyHeader('index.html'); veyFooter();</script>
 <script>
-qvHeader('index.html'); qvFooter();
 (async () => {
-  const c = await qvCfg();
-  const ms = qvMainState(c.mainnet);
-  document.getElementById('mn-seeds').textContent = c.mainnet.seeds.join(' ');
-  if (ms.s === 'countdown') {
-    const t = () => { document.getElementById('mn-pill').textContent = 'LAUNCH IN ' + qvCountdown(c.mainnet.launch_time_ms); };
-    t(); setInterval(t, 1000); document.getElementById('mn-start').textContent = new Date(c.mainnet.launch_time_ms).toUTCString();
-  } else if (ms.s === 'live') {
-    document.getElementById('mn-pill').textContent = 'LIVE'; document.getElementById('mn-pill').className = 'pill live';
-    document.getElementById('mn-start').textContent = new Date(c.mainnet.launch_time_ms).toUTCString();
-    const b = document.getElementById('mn-btn'); b.textContent = 'Mainnet explorer'; b.classList.remove('dis');
+  const os = veyOS(); const b = document.getElementById('cta-dl');
+  b.textContent = (os === 'android' || os === 'ios') ? 'Get the wallet for ' + VEY_OS_NAME[os] : 'Download for ' + VEY_OS_NAME[os];
+  if (os === 'android' || os === 'ios') b.href = 'wallet/';
+  const set = (id, v) => { const e = document.getElementById(id); if (e.textContent !== String(v)) { e.textContent = v; e.classList.add('tick'); setTimeout(() => e.classList.remove('tick'), 600); } };
+  async function tick() {
+    try {
+      const s = await veyApi('/api/status');
+      const pill = document.getElementById('net-pill'); pill.className = 'pill live'; pill.textContent = 'live data';
+      set('k-h', s.height.toLocaleString('en-US')); set('k-bt', (s.target_block_ms / 1000) + ' s');
+      set('k-hr', Math.round((s.network_hashrate || {}).cpu || 0).toLocaleString('en-US') + ' H/s'); set('k-peers', s.peers);
+      set('k-mined', veyFmt(s.mined_total)); set('k-sh', veyFmt(s.shielded_pool));
+      document.getElementById('net-msg').textContent = 'Source: ' + VEY.endpoint + ' (' + s.chain_id + ', genesis ' + s.genesis_hash.slice(0, 12) + '...)';
+    } catch (e) {
+      const pill = document.getElementById('net-pill'); pill.className = 'pill bad'; pill.textContent = 'offline';
+      document.getElementById('net-msg').textContent = 'No node reachable right now, so no numbers are shown. Run your own node (Download) or set a node via "Node connection" at the bottom.';
+    }
   }
-  const save = QV.net; QV.net = 'testnet';
-  try {
-    const s = await qvApi('/api/status');
-    document.getElementById('tn-stats').innerHTML = `<tr><td>Height</td><td>${s.height}</td></tr><tr><td>Network hashrate</td><td>${Math.round(s.network_hashrate.cpu)} H/s</td></tr>
-      <tr><td>Mined so far</td><td>${qvFmt(s.mined_total)}</td></tr><tr><td>Next block reward</td><td>${qvFmt(s.next_subsidy)}</td></tr><tr><td>Peers of this node</td><td>${s.peers}</td></tr><tr><td>Served by</td><td class="k">${QV.endpoint}</td></tr>`;
-  } catch (e) { document.getElementById('tn-stats').innerHTML = `<tr><td>Status</td><td>public nodes not reachable right now (${e.message}). Your own node does not need them.</td></tr>`; }
-  QV.net = save;
+  tick(); setInterval(tick, 15000);
 })();
-</script></body></html>
+</script>
+</body></html>
